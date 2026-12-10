@@ -20,8 +20,13 @@ const ProductSchema = mongoose.Schema(
     },
 
     image: {
-      type: Number,
+      type: String,
       required: false,
+    },
+    author: {
+      type: mongoose.Schema.Types.ObjectId,
+      ref: "User",
+      required: true,
     },
   },
   {
