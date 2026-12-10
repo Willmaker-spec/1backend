@@ -1,3 +1,5 @@
+const Product = require("../model/productModel.js");
+
 // Create a new product
 
 const createProduct = async (req, res) => {
