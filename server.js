@@ -27,8 +27,14 @@ app.use("/api/blogs", blogRoutes);
 //Product routes
 app.use("/api/products", productRoutes);
 
-app.listen(PORT, () => {
-  console.log(`Server is running on port ${PORT}`);
-});
+// app.listen(PORT, () => {
+//   console.log(`Server is running on port ${PORT}`);
+// });
+
+// Only listen on a port when running locally
+if (process.env.NODE_ENV !== "production") {
+  const PORT = process.env.PORT;
+  app.listen(PORT, () => console.log(`Server running on port ${PORT}`));
+}
 //connect to database
 connectDB();

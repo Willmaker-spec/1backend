@@ -48,10 +48,9 @@ const getAllProducts = async (req, res) => {
 //get product by id
 const getProductById = async (req, res) => {
   try {
-    const product = await Product.findById(req.params.id).populate(
-      "author",
-      "-password",
-    );
+    const product = await product
+      .findById(req.params.id)
+      .populate("author", "-password");
     if (!product) {
       return res.status(404).json({ message: "Product not found." });
     }
