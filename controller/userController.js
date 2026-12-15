@@ -1,3 +1,4 @@
+const mongoose = require("mongoose");
 const User = require("../model/userModel.js");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
@@ -18,7 +19,7 @@ const registerUser = async (req, res) => {
       dateOfBirth,
     } = req.body;
 
-    //Check required fields
+    // Check required fields
     if (
       !username ||
       !name ||
@@ -27,7 +28,6 @@ const registerUser = async (req, res) => {
       !phoneNumber ||
       !state ||
       !country ||
-      !profileImage ||
       !sex ||
       !dateOfBirth
     ) {
@@ -42,10 +42,10 @@ const registerUser = async (req, res) => {
       return res.status(400).json({ message: "User already exists." });
     }
 
-    // check if user is under 18 years old and reject registration if so
+    // Check if user is under 18 years old and reject registration if so
     const today = new Date();
     const birthDate = new Date(dateOfBirth);
-    const age = today.getFullYear() - birthDate.getFullYear();
+    let age = today.getFullYear() - birthDate.getFullYear();
     const monthDiff = today.getMonth() - birthDate.getMonth();
     if (
       monthDiff < 0 ||
@@ -98,12 +98,12 @@ const registerUser = async (req, res) => {
   }
 };
 
-//login user
-let loginUser = async (req, res) => {
+// Login user
+const loginUser = async (req, res) => {
   try {
     const { email, password } = req.body;
 
-    //check required fields
+    // Check required fields
     if (!email) {
       return res.status(400).json({ message: "Please fill in your email." });
     }
@@ -112,19 +112,19 @@ let loginUser = async (req, res) => {
       return res.status(400).json({ message: "Please fill in your password." });
     }
 
-    //find user and include  password hash
+    // Find user and include password hash
     const user = await User.findOne({ email }).select("+password");
     if (!user) {
       return res.status(400).json({ message: "Invalid email or password." });
     }
 
-    //compare password
-    let isMatch = await bcrypt.compare(password, user.password);
+    // Compare password
+    const isMatch = await bcrypt.compare(password, user.password);
     if (!isMatch) {
       return res.status(400).json({ message: "Invalid email or password." });
     }
 
-    //generate jwt token
+    // Generate jwt token
     const token = jwt.sign({ id: user._id }, process.env.JWT_SECRET, {
       expiresIn: process.env.JWT_EXPIRES_IN,
     });
@@ -146,27 +146,31 @@ let loginUser = async (req, res) => {
     });
   } catch (error) {
     console.error(error);
-    res.status(500).json({ message: "server error." });
-  }
-};
-
-//GET ALL USERS
-const getAllUsers = async (req, res) => {
-  try {
-    const users = await User.find().select("-password");
-
-    res.status(200).json({ users });
-  } catch (error) {
-    console.error(error);
-
     res.status(500).json({ message: "Server error." });
   }
 };
 
-//GET USER BY ID
+// GET ALL USERS
+const getAllUsers = async (req, res) => {
+  try {
+    const users = await User.find().select("-password");
+    res.status(200).json({ users });
+  } catch (error) {
+    console.error(error);
+    res.status(500).json({ message: "Server error." });
+  }
+};
+
+// GET USER BY ID
 const getUserById = async (req, res) => {
   try {
-    const user = await User.findById(req.params.id).select("-password"); // Exclude the password field from the response
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid user ID." });
+    }
+
+    const user = await User.findById(id).select("-password");
     if (!user) {
       return res.status(404).json({ message: "User not found." });
     }
@@ -177,10 +181,16 @@ const getUserById = async (req, res) => {
   }
 };
 
-//DELETE USER BY ID
+// DELETE USER BY ID
 const deleteUserById = async (req, res) => {
   try {
-    const user = await User.findByIdAndDelete(req.params.id);
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid user ID." });
+    }
+
+    const user = await User.findByIdAndDelete(id);
     if (!user) {
       return res.status(404).json({ message: "User not found." });
     }
@@ -191,7 +201,7 @@ const deleteUserById = async (req, res) => {
   }
 };
 
-//GET USER BY USERNAME
+// GET USER BY USERNAME
 const getUserByUsername = async (req, res) => {
   try {
     const { username } = req.params;
@@ -209,7 +219,7 @@ const getUserByUsername = async (req, res) => {
   }
 };
 
-//get user by phone number
+// GET USER BY PHONE NUMBER
 const getUserByPhoneNumber = async (req, res) => {
   try {
     const { phoneNumber } = req.params;
@@ -227,9 +237,15 @@ const getUserByPhoneNumber = async (req, res) => {
   }
 };
 
-//update user by id
+// UPDATE USER BY ID
 const updateUserById = async (req, res) => {
   try {
+    const { id } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(id)) {
+      return res.status(400).json({ message: "Invalid user ID." });
+    }
+
     const {
       username,
       name,
@@ -242,14 +258,14 @@ const updateUserById = async (req, res) => {
       dateOfBirth,
     } = req.body;
 
-    //check if user exists
-    const user = await User.findById(req.params.id);
+    // Check if user exists
+    const user = await User.findById(id);
 
     if (!user) {
       return res.status(404).json({ message: "User not found." });
     }
 
-    //update user fields
+    // Update user fields
     user.username = username ?? user.username;
     user.name = name ?? user.name;
     user.email = email ?? user.email;
@@ -260,10 +276,10 @@ const updateUserById = async (req, res) => {
     user.sex = sex ?? user.sex;
     user.dateOfBirth = dateOfBirth ?? user.dateOfBirth;
 
-    //save updated user
+    // Save updated user
     await user.save();
 
-    //send response
+    // Send response
     res.status(200).json({
       message: "User updated successfully.",
       user: {
@@ -284,6 +300,7 @@ const updateUserById = async (req, res) => {
     res.status(500).json({ message: "Server error.", error: error.message });
   }
 };
+
 module.exports = {
   registerUser,
   getAllUsers,
