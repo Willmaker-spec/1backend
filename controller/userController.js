@@ -93,8 +93,27 @@ const registerUser = async (req, res) => {
       },
     });
   } catch (error) {
-    console.error(error);
-    res.status(500).json({ message: "Server error." });
+    console.error("Register Error:", error);
+
+    // Mongoose schema validation error
+    if (error.name === "ValidationError") {
+      const firstMessage = Object.values(error.errors)[0]?.message;
+      return res
+        .status(400)
+        .json({ message: firstMessage || "Invalid input data." });
+    }
+
+    // MongoDB duplicate key error (E11000)
+    if (error.code === 11000) {
+      const duplicateField = Object.keys(error.keyPattern || {})[0];
+      return res.status(409).json({
+        message: `That ${duplicateField || "account detail"} is already in use.`,
+      });
+    }
+
+    res.status(500).json({
+      message: `Server error: ${error.message}`,
+    });
   }
 };
 
